@@ -28,7 +28,8 @@
         "<all_urls>"
       ],
       "exclude_matches": [
-        "https://web.whatsapp.com/*"
+        "https://web.whatsapp.com/*",
+        "https://discord.com/*"
       ],
       "js": [
         "commands.js",
