@@ -24,7 +24,11 @@ Vimode gives a browser a normal mode and an insert mode, like Vimium, and takes 
 
 ## Install
 
-Vimode is loaded unpacked:
+Install Vimode from the [Chrome Web Store](https://chromewebstore.google.com/detail/vimode/ikfjdfoaecafmcljelnoaeedgkhfpjal). It works in Chrome, Brave and other Chromium browsers.
+
+A fresh install loads the default keymap, [`defaults/vimoderc`](defaults/vimoderc), so the keys work at once (press `?` to see them). To use your own, run `:exportConfig` to download it as `vimoderc`, edit it, and on any web page type `:importConfig` and Enter, then pick it (see below). `:importDefaults` goes back to the defaults.
+
+### From source
 
 1. Clone the repo:
 
@@ -33,8 +37,6 @@ Vimode is loaded unpacked:
    ```
 
 2. Open `brave://extensions` (or `chrome://extensions`), turn on Developer mode, click "Load unpacked" and choose the repo directory.
-
-3. That is all: a fresh install loads the default keymap, [`defaults/vimoderc`](defaults/vimoderc), so the keys work at once (press `?` to see them). To use your own, run `:exportConfig` to download it as `vimoderc`, edit it, and on any web page type `:importConfig` and Enter, then pick it (see below). `:importDefaults` goes back to the defaults.
 
 The browser loads the extension straight from the repo directory, so after changing the code, run `:reloadExtension` (or press the reload button on Vimode's card). It reloads the tab it was run from; reload any other open tabs yourself.
 
