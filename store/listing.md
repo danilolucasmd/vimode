@@ -17,9 +17,11 @@ It works as soon as it is installed, with a default keymap (press ? to see it). 
 Features:
 • Normal and insert modes, with a full-width status bar showing the mode, the page URL, and half-typed keys
 • Scrolling, history, and tab commands, with counts (3j, 2bd)
+• Optional smooth scrolling that keeps gliding while a key is held
+• Scroll keys work inside the panel you are in (sidebars, chat panes), not just the page
 • Link hints in every frame: click, open in a new tab, open several, copy the address, download
 • Find mode: / highlights every match as you type, n and N step through them
-• Open a URL or search (o, O) with bookmarks and history listed as you type
+• Open a URL or search (o, O) with bookmarks and history listed as you type, and the address you open most completed inline, like the address bar
 • A command line (:) listing every command, filtered as you type
 • A key hint panel for half-typed sequences, and a help screen (?) with every mapped key
 • Custom hint characters and CSS
@@ -34,7 +36,7 @@ Source and documentation: https://github.com/danilolucasmd/vimode
 
 **Single purpose**
 
-Keyboard navigation of web pages: Vim-style keys for scrolling, following links, searching the page and managing tabs, with a status bar showing the current mode.
+Keyboard control of the browser: Vim-style keys for scrolling, following links, searching the page, opening addresses or searches, and managing tabs, with a status bar showing the current mode.
 
 **Permission justifications**
 
