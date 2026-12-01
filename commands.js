@@ -93,6 +93,8 @@ const VIMODE_DEFAULT_SETTINGS = {
 	// continuations appears, in ms, as qutebrowser's keyhint.delay. Negative
 	// turns the panel off.
 	keyhintDelay: 500,
+	// The modes the status bar shows in, as `set statusBar [search, insert]`.
+	statusBar: ["normal", "insert", "hints", "command", "search"],
 };
 
 // Stores the raw config files ({ keymap, css }, each { name, text }) and what
@@ -160,13 +162,28 @@ function vimodeParse(text) {
 				return;
 			}
 			keymap[vimodeTokenize(args[0]).join(" ")] = args[1];
-		} else if (cmd === "set" && args.length === 2) {
-			const [name, value] = args;
+		} else if (cmd === "set" && args.length >= 2) {
+			const [name, ...rest] = args;
 			if (!(name in VIMODE_DEFAULT_SETTINGS)) {
 				skip("unknown setting");
 				return;
 			}
-			const kind = typeof VIMODE_DEFAULT_SETTINGS[name];
+			const fallback = VIMODE_DEFAULT_SETTINGS[name];
+			if (Array.isArray(fallback)) {
+				const items = rest.join(" ").replace(/^\[|\]$/g, "").split(/[\s,"']+/).filter(Boolean);
+				if (items.some((item) => !fallback.includes(item))) {
+					skip(`expected some of ${fallback.join(", ")}`);
+					return;
+				}
+				settings[name] = items;
+				return;
+			}
+			if (rest.length !== 1) {
+				skip("cannot read");
+				return;
+			}
+			const value = rest[0];
+			const kind = typeof fallback;
 			settings[name] = kind === "boolean" ? value === "true"
 				: kind === "number" ? Number(value) : value;
 		} else if (cmd === "exclude" && args.length === 1) {

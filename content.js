@@ -983,6 +983,7 @@
 			.url { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; }
 			.url.https { color: #a6e3a1; }
 			.url.hover { color: #89b4fa; }
+			.bar.hidden, .bar.hidden * { opacity: 0; pointer-events: none; }
 			.bar.insert { background: #a6e3a1; color: #1e1b22; }
 			.bar.insert .url:not(.hover) { color: #1e1b22; }
 			.cmd { display: none; flex: 1; min-width: 0; }
@@ -1118,6 +1119,10 @@
 		// the tab. Hints take keys even from a focused field, so they win.
 		b.box.classList.toggle("insert", insert && !hintMode && !commandOpen);
 		b.box.classList.toggle("command", commandOpen);
+		const mode = commandOpen ? (promptKind === "find" ? "search" : "command")
+			: hintMode ? "hints" : insert ? "insert" : "normal";
+		// Hidden by opacity, not display, so a hidden prompt still takes focus and keys.
+		b.box.classList.toggle("hidden", !settings.statusBar.includes(mode));
 		setText(b.mode, hintMode ? "-- HINT --" : insert ? "-- INSERT --" : "");
 		setText(b.keys, keys || findStatus());
 		setText(b.count, promptKind === "find" ? findStatus() || (typed ? "[0/0]" : "") : "");

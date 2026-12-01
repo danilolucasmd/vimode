@@ -19,6 +19,10 @@ set grabBackFocus false
 # editor). Keys with Ctrl or Alt, and arrows, space and Enter, always pass.
 set passUnmappedKeys true
 
+# The modes the status bar shows in. List only the ones wanted, as
+# [search, insert]; [] never shows it.
+set statusBar [normal, insert, hints, command, search]
+
 # The characters link hints are made of. Their look can be changed by
 # importing a style.css alongside this file.
 set linkHintCharacters sadfjklewcmpgh

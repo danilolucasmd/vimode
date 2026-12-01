@@ -74,6 +74,7 @@ map bd removeTab
 | `grabBackFocus` | `false` | Undo a text field focusing itself as the page loads, until you press a key or click. Without it, a page that autofocuses a search box starts in insert mode. |
 | `keyhintDelay` | `500` | Milliseconds a half-typed key sequence waits before the key hint panel appears. Negative turns it off. |
 | `linkHintCharacters` | `sadfjklewcmpgh` | The characters link hints are made of. Shown in capitals. |
+| `statusBar` | `[normal, insert, hints, command, search]` | The modes the status bar shows in. List only the ones you want, as `set statusBar [search, insert]`; `[]` never shows it. Hidden, the command line and search prompt still work, just unseen. |
 | `passUnmappedKeys` | `true` | Whether a printable key with no mapping reaches the page in normal mode. Set it to `false` to drop such keys, as qutebrowser does; keys with Ctrl, Alt or Meta, and named keys like the arrows, space and Enter, still pass. Google Docs needs `false`: it takes any typed character as editing and switches to insert mode. |
 
 ### Commands
