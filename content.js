@@ -13,7 +13,12 @@
 // to it with postMessage, which crosses origins and needs no background
 // worker to relay.
 
-(() => {
+(async () => {
+	// A frame with no address of its own (about:blank, srcdoc, blob:) goes by its creator's origin.
+	const pageUrl = /^(about|blob|data):/.test(location.protocol) && self.origin !== "null" ? self.origin + "/" : location.href;
+	const { config: stored } = await chrome.storage.local.get("config");
+	if (stored && vimodeExcluded(stored.exclude, pageUrl)) return;
+
 	const TAG = "vimode:v1";
 	const isTop = window === window.top;
 

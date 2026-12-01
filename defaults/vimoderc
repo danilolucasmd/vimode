@@ -34,6 +34,11 @@ set scrollStepSize 60
 # key is held.
 set smoothScroll false
 
+# Pages Vimode stays off, one exclude line each, matched against the whole
+# address, where * stands for any text. Takes effect on pages loaded after
+# the import. None by default; for example:
+# exclude https://web.whatsapp.com/*
+
 # Modes
 map i enterInsertMode
 map : enterCommandMode

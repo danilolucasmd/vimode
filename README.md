@@ -63,6 +63,7 @@ map bd removeTab
 
 - `map <keys> <command>` binds a key or sequence. Keys are typed as written (`gg`, `G`, `$`); special keys and modifiers go in angle brackets: `<c-o>` (Ctrl), `<a-p>` (Alt), `<m-x>` (Meta), `<s-left>` (Shift, for named keys only, since shifted characters are written as themselves), and named keys such as `<space>`, `<enter>`, `<tab>`, `<backspace>`, `<left>`, `<f1>`.
 - `set <name> <value>` changes a setting.
+- `exclude <pattern>` keeps Vimode off the pages whose address matches, where `*` stands for any text: `exclude https://web.whatsapp.com/*` covers all of WhatsApp Web. Use one line per pattern. Nothing is excluded by default, and a new exclude takes effect on pages loaded after the import.
 
 ### Settings
 
@@ -250,5 +251,4 @@ What is done, and what is planned.
 - Browsers keep extensions off their own pages (`chrome://` and `brave://` pages, the new tab page, the Web Store), so Vimode does nothing there.
 - Find mode searches the top page only. Text inside iframes, shadow roots, or drawn on a canvas (Google Docs' editor) is not found.
 - The status bar overlays the bottom 20px of the page, since an extension cannot resize the viewport.
-- `web.whatsapp.com` is excluded in `manifest.json`, since a page that is all typing has no use for normal mode. Edit `exclude_matches` to change that.
 - Hints come from a fixed list of clickable things (links, form controls, ARIA roles, click handlers, `tabindex`, Google's `jsaction`). An element that only a script listening on an ancestor makes clickable is not hinted. Vimium's text-filtering hint mode (`filterLinkHints`) is not implemented.

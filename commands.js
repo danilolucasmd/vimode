@@ -104,6 +104,7 @@ async function vimodeSaveConfig(source) {
 		config: {
 			keymap: parsed.keymap,
 			settings: parsed.settings,
+			exclude: parsed.exclude,
 			css: source.css ? source.css.text : "",
 		},
 	});
@@ -139,13 +140,14 @@ function vimodeNormalizeToken(token) {
 }
 
 // Parses a vimoderc into the keymap. Returns
-// { keymap: { "g b o": "closeOtherTabs", ... }, settings, errors }, keys
+// { keymap: { "g b o": "closeOtherTabs", ... }, settings, exclude, errors }, keys
 // joined by spaces, errors as ["line 3", "unknown command: map x foo"].
 // Unknown commands and malformed lines are reported in errors and skipped, so
 // one typo never takes the whole keymap down.
 function vimodeParse(text) {
 	const keymap = {};
 	const settings = { ...VIMODE_DEFAULT_SETTINGS };
+	const exclude = [];
 	const errors = [];
 	text.split("\n").forEach((raw, n) => {
 		const line = raw.trim();
@@ -167,9 +169,19 @@ function vimodeParse(text) {
 			const kind = typeof VIMODE_DEFAULT_SETTINGS[name];
 			settings[name] = kind === "boolean" ? value === "true"
 				: kind === "number" ? Number(value) : value;
+		} else if (cmd === "exclude" && args.length === 1) {
+			exclude.push(args[0]);
 		} else {
 			skip("cannot read");
 		}
 	});
-	return { keymap, settings, errors };
+	return { keymap, settings, exclude, errors };
+}
+
+// Whether url matches one of the exclude patterns, where * stands for any text.
+function vimodeExcluded(patterns, url) {
+	return (patterns || []).some((pattern) => {
+		const re = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+		return new RegExp(`^${re}$`, "i").test(url);
+	});
 }
