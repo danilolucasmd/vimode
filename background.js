@@ -68,7 +68,7 @@ const tabCommands = {
 	},
 	async createTab(tab, count) {
 		for (let i = 0; i < count; i++) {
-			await chrome.tabs.create({ windowId: tab.windowId });
+			await openAtEnd(tab);
 		}
 	},
 	async duplicateTab(tab, count) {
@@ -338,25 +338,29 @@ function toUrl(text) {
 	return null;
 }
 
-// A tab opened from this one goes next to it, after any it already opened
-// that are still beside it, as the browser does for a middle-click: links
-// opened one after another keep their order.
+// Without an index the browser places the tab by which tabs opened which,
+// so it lands in a different place from one time to the next.
 async function openBeside(tab, url, active) {
+	const { index } = await chrome.tabs.get(tab.id);
+	await chrome.tabs.create({ url, active, index: index + 1, openerTabId: tab.id });
+}
+
+async function openAtEnd(tab, url) {
 	const tabs = await windowTabs(tab);
-	let index = tab.index + 1;
-	while (tabs[index] && tabs[index].openerTabId === tab.id) index++;
-	await chrome.tabs.create({ url, active, index, openerTabId: tab.id });
+	return chrome.tabs.create({ windowId: tab.windowId, index: tabs.length, ...(url ? { url } : {}) });
 }
 
 async function open(tab, text, newTab, title) {
 	const url = toUrl(text);
 	if (url) {
 		await countOpen(url, title);
-		if (newTab) await openBeside(tab, url, true);
+		if (newTab) await openAtEnd(tab, url);
 		else await chrome.tabs.update(tab.id, { url });
 	} else {
-		// The browser's own default search engine.
-		await chrome.search.query(newTab ? { text, disposition: "NEW_TAB" } : { text, tabId: tab.id });
+		// The browser's own default search engine, in a tab made first so it
+		// opens at the end too.
+		const target = newTab ? await openAtEnd(tab) : tab;
+		await chrome.search.query({ text, tabId: target.id });
 	}
 }
 
