@@ -68,7 +68,7 @@ const tabCommands = {
 	},
 	async createTab(tab, count) {
 		for (let i = 0; i < count; i++) {
-			await chrome.tabs.create({ windowId: tab.windowId, index: tab.index + 1 + i });
+			await chrome.tabs.create({ windowId: tab.windowId });
 		}
 	},
 	async duplicateTab(tab, count) {

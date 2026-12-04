@@ -125,7 +125,7 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `nextTab`, `previousTab` | Switch tabs, wrapping around at the ends. |
 | `firstTab`, `lastTab` | Jump to the first or last tab. |
 | `visitPreviousTab` | Return to the tab you were on before this one. |
-| `createTab` | Open a new tab next to this one. |
+| `createTab` | Open a new tab at the end of the window. |
 | `duplicateTab` | Duplicate this tab. |
 | `removeTab` | Close this tab. |
 | `restoreTab` | Reopen the last closed tab. |
