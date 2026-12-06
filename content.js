@@ -1083,6 +1083,8 @@
 		});
 		// Clicking away from a search keeps it, as Enter does.
 		host.input.addEventListener("blur", () => {
+			// The window lost focus: the browser gives it back to the input on return.
+			if (!document.hasFocus()) return;
 			// Clicked away: focus went where the click put it, so it is not
 			// given back.
 			if (commandOpen) returnFocus = null;
