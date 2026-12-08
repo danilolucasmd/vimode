@@ -357,11 +357,19 @@ async function open(tab, text, newTab, title) {
 		await countOpen(url, title);
 		if (newTab) await openAtEnd(tab, url);
 		else await chrome.tabs.update(tab.id, { url });
+	} else if (newTab) {
+		// A blank tab made first would keep the address bar focused, so the browser
+		// opens the tab itself, and it is then moved to the end.
+		const moveToEnd = (created) => {
+			if (created.windowId !== tab.windowId) return;
+			chrome.tabs.onCreated.removeListener(moveToEnd);
+			chrome.tabs.move(created.id, { index: -1 }).catch(() => {});
+		};
+		chrome.tabs.onCreated.addListener(moveToEnd);
+		setTimeout(() => chrome.tabs.onCreated.removeListener(moveToEnd), 2000);
+		await chrome.search.query({ text, disposition: "NEW_TAB" });
 	} else {
-		// The browser's own default search engine, in a tab made first so it
-		// opens at the end too.
-		const target = newTab ? await openAtEnd(tab) : tab;
-		await chrome.search.query({ text, tabId: target.id });
+		await chrome.search.query({ text, tabId: tab.id });
 	}
 }
 
