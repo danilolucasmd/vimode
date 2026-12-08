@@ -34,6 +34,7 @@ const VIMODE_COMMANDS = {
 	enterInsertMode: { where: "page", desc: "Enter insert mode: keys go to the page until Escape", group: "Modes" },
 	enterCommandMode: { where: "page", desc: "Open the command line", group: "Modes" },
 	showHelp: { where: "page", desc: "Show every mapped key, grouped", group: "Modes" },
+	toggleStatusBar: { where: "page", desc: "Hide or show the status bar in this tab", group: "Modes" },
 	focusInput: { where: "page", desc: "Focus the first text field on the page", group: "Modes" },
 	enterFindMode: { where: "page", desc: "Search the page for text, highlighting every match", group: "Find" },
 	performFind: { where: "page", desc: "Go to the next match of the last search", group: "Find" },

@@ -523,6 +523,7 @@
 		enterInsertMode: () => { insertMode = true; },
 		enterCommandMode: () => openCommandLine(),
 		showHelp: () => toggleHelp(),
+		toggleStatusBar: () => { barToggledOff = !barToggledOff; },
 		enterFindMode: () => openFind(),
 		importConfig: () => importConfig(),
 		open: () => openPrompt("command", "open "),
@@ -575,7 +576,7 @@
 	// Drawn by the top frame (the command line, the help screen) or kept there
 	// (the search, which covers the top document only), so a subframe hands
 	// them up.
-	const TOP_ONLY = new Set(["enterCommandMode", "showHelp", "importConfig", "exportConfig", "open", "openInNewTab", "editUrl", "enterFindMode", "performFind", "performBackwardsFind"]);
+	const TOP_ONLY = new Set(["enterCommandMode", "showHelp", "toggleStatusBar", "importConfig", "exportConfig", "open", "openInNewTab", "editUrl", "enterFindMode", "performFind", "performBackwardsFind"]);
 
 	// ---- link hints ---------------------------------------------------------------
 	//
@@ -964,6 +965,7 @@
 	// shrinking it (an extension cannot resize the viewport), and clicks pass
 	// through it.
 	let host = null;
+	let barToggledOff = false;
 	function bar() {
 		if (host) return host;
 		host = document.createElement("vimode-bar");
@@ -1124,7 +1126,7 @@
 		const mode = commandOpen ? (promptKind === "find" ? "search" : "command")
 			: hintMode ? "hints" : insert ? "insert" : "normal";
 		// Hidden by opacity, not display, so a hidden prompt still takes focus and keys.
-		b.box.classList.toggle("hidden", !settings.statusBar.includes(mode));
+		b.box.classList.toggle("hidden", !settings.statusBar.includes(mode) || (barToggledOff && !commandOpen));
 		setText(b.mode, hintMode ? "-- HINT --" : insert ? "-- INSERT --" : "");
 		setText(b.keys, keys || findStatus());
 		setText(b.count, promptKind === "find" ? findStatus() || (typed ? "[0/0]" : "") : "");

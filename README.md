@@ -88,6 +88,7 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `enterInsertMode` | Insert mode until Escape. |
 | `enterCommandMode` | Open the command line. |
 | `showHelp` | Show every mapped key, grouped, with what it does. Escape or the same key closes it. |
+| `toggleStatusBar` | Hide or show the status bar in this tab, for pages whose bottom edge it covers. The command line and search prompt still appear while open. |
 | `focusInput` | Focus the first visible text field (or the nth, with a count). |
 
 **Scrolling**
