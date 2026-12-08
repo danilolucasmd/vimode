@@ -98,6 +98,9 @@ const VIMODE_DEFAULT_SETTINGS = {
 	keyhintDelay: 500,
 	// The modes the status bar shows in, as `set statusBar [search, insert]`.
 	statusBar: ["normal", "insert", "hints", "command", "search"],
+	// Where `open` sends text that is not an address, {} standing for the text.
+	// Empty uses the browser's default search engine.
+	searchUrl: "",
 };
 
 // Stores the raw config files ({ keymap, css }, each { name, text }) and what

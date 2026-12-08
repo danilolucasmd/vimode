@@ -352,9 +352,12 @@ async function openAtEnd(tab, url) {
 }
 
 async function open(tab, text, newTab, title) {
-	const url = toUrl(text);
+	const { config } = await chrome.storage.local.get("config");
+	const searchUrl = config && config.settings && config.settings.searchUrl;
+	let url = toUrl(text);
+	if (url) await countOpen(url, title);
+	else if (searchUrl) url = searchUrl.replace("{}", encodeURIComponent(text));
 	if (url) {
-		await countOpen(url, title);
 		if (newTab) await openAtEnd(tab, url);
 		else await chrome.tabs.update(tab.id, { url });
 	} else if (newTab) {

@@ -16,7 +16,7 @@ Vimode gives a browser a normal mode and an insert mode, like Vimium, and takes 
 - **A key hint,** like qutebrowser's. Pause halfway through a key sequence (after `g`, say) and a panel above the status bar lists every mapping that continues it, with its command.
 - **A command line,** like qutebrowser's. The key mapped to `enterCommandMode` (`:` is the natural choice) opens a prompt in the status bar with every command listed above it, alongside its description and keys. The list narrows as you type, matching each word against the name and description. Tab and Shift-Tab (or the arrows, or Ctrl-N and Ctrl-P) walk the list, Ctrl-D and Ctrl-U move half a page, Enter runs the command, and Escape closes the prompt. Keys typed into it never reach the page.
 - **Find mode.** The key mapped to `enterFindMode` (`/` is the natural choice) opens a search prompt in the status bar. Every match on the page is highlighted as you type, the current one in orange and scrolled into view, with its position (`[3/17]`) on the right. Enter keeps the search and focuses the match's link, if it is in one, so a second Enter follows it; Escape puts the page back where it was. `performFind` and `performBackwardsFind` step through the matches, wrapping at the ends, and Escape in normal mode clears the highlights. A lowercase search ignores case; any capital letter makes it exact.
-- **Open a URL or search,** like qutebrowser's `:open`. The keys mapped to `open` and `openInNewTab` (`o` and `O` in the defaults) fill the command line with `open ` or `open -t `, and the list above it shows your bookmarks and history, narrowing to entries with every typed word in the URL or title. Tab picks one, Enter opens it. As in the browser's address bar, typing the start of an address completes it inline with your most used match (`yout` becomes `youtube.com`, the added part selected): keep typing to replace it, Backspace to drop it, Right or End to keep it. "Most used" is Vimode's own count: every address opened through `open`, typed or picked from the list, gets one more, and the most opened comes first, inline and at the top of the list. Addresses never opened that way fall back to their visit count in the browser's history. The counts stay in extension storage, on this browser only. Typed text that looks like an address (a scheme, `localhost`, an IP, or a dotted host) is opened directly; anything else goes to the browser's default search engine. With this and the status bar showing the URL, the browser's address bar can be hidden.
+- **Open a URL or search,** like qutebrowser's `:open`. The keys mapped to `open` and `openInNewTab` (`o` and `O` in the defaults) fill the command line with `open ` or `open -t `, and the list above it shows your bookmarks and history, narrowing to entries with every typed word in the URL or title. Tab picks one, Enter opens it. As in the browser's address bar, typing the start of an address completes it inline with your most used match (`yout` becomes `youtube.com`, the added part selected): keep typing to replace it, Backspace to drop it, Right or End to keep it. "Most used" is Vimode's own count: every address opened through `open`, typed or picked from the list, gets one more, and the most opened comes first, inline and at the top of the list. Addresses never opened that way fall back to their visit count in the browser's history. The counts stay in extension storage, on this browser only. Typed text that looks like an address (a scheme, `localhost`, an IP, or a dotted host) is opened directly; anything else goes to the browser's default search engine, or to `searchUrl` when it is set. With this and the status bar showing the URL, the browser's address bar can be hidden.
 - **Scrolling that finds the right thing to move.** The scroll commands move the panel you last clicked in, else the page, else the panel in the middle of the screen, else the largest one, so apps that keep the page still and scroll a panel (Google Docs, Gmail, chat apps) scroll too. To pick one yourself, `focusScrollable` labels the page and every panel that scrolls, like link hints, and the scroll commands move the one picked from then on.
 - **Counts,** as in Vim: `3j` scrolls three steps, `2bd` closes two tabs.
 
@@ -75,7 +75,21 @@ map bd removeTab
 | `keyhintDelay` | `500` | Milliseconds a half-typed key sequence waits before the key hint panel appears. Negative turns it off. |
 | `linkHintCharacters` | `sadfjklewcmpgh` | The characters link hints are made of. Shown in capitals. |
 | `statusBar` | `[normal, insert, hints, command, search]` | The modes the status bar shows in. List only the ones you want, as `set statusBar [search, insert]`; `[]` never shows it. Hidden, the command line and search prompt still work, just unseen. |
+| `searchUrl` | unset | Where `open` sends text that is not an address, `{}` standing for the text, as `set searchUrl https://duckduckgo.com/?q={}`. Unset, it uses the browser's default search engine. Any site with a search URL works; the major engines are listed below. |
 | `passUnmappedKeys` | `true` | Whether a printable key with no mapping reaches the page in normal mode. Set it to `false` to drop such keys, as qutebrowser does; keys with Ctrl, Alt or Meta, and named keys like the arrows, space and Enter, still pass. Google Docs needs `false`: it takes any typed character as editing and switches to insert mode. |
+
+The `searchUrl` for each major search engine:
+
+| Engine | `searchUrl` |
+|---|---|
+| Google | `https://www.google.com/search?q={}` |
+| DuckDuckGo | `https://duckduckgo.com/?q={}` |
+| Bing | `https://www.bing.com/search?q={}` |
+| Brave Search | `https://search.brave.com/search?q={}` |
+| Startpage | `https://www.startpage.com/do/search?q={}` |
+| Ecosia | `https://www.ecosia.org/search?q={}` |
+| Kagi | `https://kagi.com/search?q={}` |
+| Yahoo | `https://search.yahoo.com/search?p={}` |
 
 ### Commands
 
