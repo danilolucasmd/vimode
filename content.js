@@ -998,6 +998,8 @@
 			.bar.command { background: #2c292f; }
 			.bar.command .cmd { display: flex; }
 			.bar.command .mode, .bar.command .url, .bar.command .keys { display: none; }
+			.shield { position: fixed; inset: 0; z-index: 2147483647; display: none; pointer-events: auto; }
+			.shield.open { display: block; }
 			.completion {
 				position: fixed; left: 0; right: 0; bottom: 20px; z-index: 2147483647;
 				max-height: 40vh; overflow-y: auto; display: none;
@@ -1054,11 +1056,13 @@
 			.completion.urls .row.selected .desc { color: #ffffff; }
 			.completion .match { color: #cba6f7; }
 		</style>
+		<div class="shield"></div>
 		<div class="completion"></div>
 		<div class="keyhint"></div>
 		<div class="help"><div class="panel"></div></div>
 		<div class="bar"><span class="cmd"><span class="prefix">:</span><input spellcheck="false" autocomplete="off"><span class="count"></span></span><span class="mode"></span><span class="url"></span><span class="keys"></span></div>`;
 		host.box = root.querySelector(".bar");
+		host.shield = root.querySelector(".shield");
 		host.completion = root.querySelector(".completion");
 		host.keyhint = root.querySelector(".keyhint");
 		host.help = root.querySelector(".help");
@@ -1123,6 +1127,8 @@
 		// the tab. Hints take keys even from a focused field, so they win.
 		b.box.classList.toggle("insert", insert && !hintMode && !commandOpen);
 		b.box.classList.toggle("command", commandOpen);
+		// Takes the pointer off whatever link it rests on, so the browser drops its URL preview over the prompt.
+		b.shield.classList.toggle("open", commandOpen);
 		const mode = commandOpen ? (promptKind === "find" ? "search" : "command")
 			: hintMode ? "hints" : insert ? "insert" : "normal";
 		// Hidden by opacity, not display, so a hidden prompt still takes focus and keys.
