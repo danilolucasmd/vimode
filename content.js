@@ -226,6 +226,7 @@
 			hintKeydown(e);
 			return;
 		}
+		if (cycleInputs(e)) return;
 		markActed();
 		const t = token(e);
 		if (!t) return;
@@ -550,9 +551,28 @@
 			const inputs = [...document.querySelectorAll("input, textarea, [contenteditable]")]
 				.filter((el) => editable(el) && visible(el));
 			const el = inputs[Math.min(n, inputs.length) - 1];
-			if (el) el.focus();
+			if (!el) return;
+			gotInputs = inputs;
+			el.focus();
 		},
 	};
+
+	// Vimium's focusInput: after gi, Tab and Shift+Tab step through the same
+	// fields, wrapping at the ends, until focus goes anywhere else.
+	let gotInputs = [];
+	function cycleInputs(e) {
+		if (!gotInputs.length) return false;
+		const at = gotInputs.indexOf(deepActive());
+		if (at === -1) {
+			gotInputs = [];
+			return false;
+		}
+		if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return false;
+		swallow(e);
+		const n = gotInputs.length;
+		gotInputs[(at + (e.shiftKey ? -1 : 1) + n) % n].focus();
+		return true;
+	}
 
 	// held: started by a key that is still down, for a scroll to keep going.
 	function run(command, n, held = false) {
