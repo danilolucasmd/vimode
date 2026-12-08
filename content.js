@@ -689,9 +689,32 @@
 		return false;
 	}
 
-	function collect() {
+	// The page, if it scrolls, then every panel that does.
+	function collectScrollable() {
+		const found = [];
+		const page = document.scrollingElement || document.documentElement;
+		if (page && (pageScrolls("y") || pageScrolls("x"))) {
+			const rect = clip({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+			if (rect) found.push({ el: page, rect });
+		}
+		for (const root of roots(document)) {
+			for (const el of root.querySelectorAll("*")) {
+				if (el === page || editable(el) || !(scrolls(el, "y") || scrolls(el, "x"))) continue;
+				if (getComputedStyle(el).visibility !== "visible") continue;
+				const rect = visibleRect(el);
+				if (rect && unobscured(el, rect, root)) found.push({ el, rect });
+			}
+		}
+		return found;
+	}
+
+	function collect(mode) {
 		candidates = [];
 		if (!frameVisible()) return 0;
+		if (mode === "scroll") {
+			candidates = collectScrollable();
+			return candidates.length;
+		}
 		const found = [];
 		for (const root of roots(document)) {
 			for (const el of root.querySelectorAll(CLICKABLE)) {
@@ -841,7 +864,13 @@
 		flashElement(el);
 		const link = el.closest("a[href], area[href]");
 		const url = link && link.href && !/^javascript:/i.test(link.href) ? link.href : null;
-		if (mode === "copy") {
+		if (mode === "scroll") {
+			// Scroll commands follow the last click, and the page's own element leads them back to the page.
+			lastClicked = el;
+			const active = deepActive();
+			if (editable(active)) active.blur();
+			window.focus();
+		} else if (mode === "copy") {
 			if (!url) return flash("No link to copy");
 			navigator.clipboard.writeText(url).then(() => flash(`Yanked ${url}`), () => flash("Could not copy the link"));
 		} else if (mode === "newTab" || mode === "newForegroundTab" || mode === "queue") {
@@ -860,7 +889,7 @@
 	chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 		const h = msg && msg.vimodeHints;
 		if (!h) return;
-		if (h.op === "collect") return sendResponse({ count: collect() });
+		if (h.op === "collect") return sendResponse({ count: collect(h.mode) });
 		if (h.op === "show") showHints(h.hints);
 		else if (h.op === "filter") filterHints(h.typed);
 		else if (h.op === "rotate") rotateHints();

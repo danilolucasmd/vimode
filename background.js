@@ -149,10 +149,10 @@ async function startHints(tab, mode) {
 	const chars = (config && config.settings && config.settings.linkHintCharacters)
 		|| VIMODE_DEFAULT_SETTINGS.linkHintCharacters;
 	const frameIds = await allFrames(tab.id);
-	const counts = await Promise.all(frameIds.map((id) => toFrame(tab.id, id, { op: "collect" })));
+	const counts = await Promise.all(frameIds.map((id) => toFrame(tab.id, id, { op: "collect", mode })));
 	const total = counts.reduce((n, c) => n + ((c && c.count) || 0), 0);
 	if (!total) {
-		await toFrame(tab.id, 0, { op: "flash", text: "No links to hint" });
+		await toFrame(tab.id, 0, { op: "flash", text: mode === "scroll" ? "Nothing to scroll" : "No links to hint" });
 		return;
 	}
 	const strings = hintStrings(total, chars);

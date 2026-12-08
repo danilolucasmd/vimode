@@ -22,6 +22,7 @@ const VIMODE_COMMANDS = {
 	scrollToBottom: { where: "page", desc: "Scroll to the bottom of the page", group: "Scrolling" },
 	scrollToLeft: { where: "page", desc: "Scroll all the way left", group: "Scrolling" },
 	scrollToRight: { where: "page", desc: "Scroll all the way right", group: "Scrolling" },
+	focusScrollable: { where: "hints", desc: "Hint the page and its scrolling panels, and scroll the one picked from then on", group: "Scrolling" },
 	open: { where: "page", desc: "Open a URL or search, with bookmarks and history to pick from", group: "Navigation" },
 	editUrl: { where: "page", desc: "Open, starting from this page's URL, selected so typing replaces it", group: "Navigation" },
 	openInNewTab: { where: "page", desc: "Open a URL or search in a new tab", group: "Navigation" },
@@ -74,6 +75,7 @@ const VIMODE_HINT_MODES = {
 	"LinkHints.activateModeWithQueue": "queue",
 	"LinkHints.activateModeToCopyLinkUrl": "copy",
 	"LinkHints.activateModeToDownloadLink": "download",
+	focusScrollable: "scroll",
 };
 
 const VIMODE_DEFAULT_SETTINGS = {
