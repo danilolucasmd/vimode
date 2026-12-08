@@ -587,6 +587,7 @@
 	// own. Keys are sent from whichever frame has focus.
 
 	let hintMode = false;
+	let hintKind = "";
 	let candidates = [];
 	let markers = [];
 	let hintHost = null;
@@ -626,6 +627,10 @@
 			color: #302505; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 		}
 		.vimode-hint .matched { color: #d4ac3a; }
+		.vimode-scrollable {
+			position: fixed; box-sizing: border-box;
+			border: 2px solid #ffc542; border-radius: 3px;
+		}
 	`;
 
 	// Every root to search: the document and each open shadow root in it.
@@ -761,14 +766,25 @@
 		markers = [];
 	}
 
-	function showHints(hints) {
+	function showHints(hints, mode) {
 		removeLayer();
 		hintMode = true;
+		hintKind = mode;
 		reset();
 		if (hints.length) {
 			const l = layer();
 			markers = hints.map((hint, i) => {
 				const { el, rect } = candidates[i];
+				let outline = null;
+				if (mode === "scroll") {
+					outline = document.createElement("div");
+					outline.className = "vimode-scrollable";
+					Object.assign(outline.style, {
+						left: `${rect.left}px`, top: `${rect.top}px`,
+						width: `${rect.right - rect.left}px`, height: `${rect.bottom - rect.top}px`,
+					});
+					l.prepend(outline);
+				}
 				const node = document.createElement("div");
 				node.className = "vimode-hint";
 				node.style.left = `${rect.left}px`;
@@ -779,7 +795,7 @@
 					node.append(span);
 				}
 				l.append(node);
-				return { el, node, hint };
+				return { el, node, outline, hint };
 			});
 		}
 		changed();
@@ -789,13 +805,14 @@
 		for (const m of markers) {
 			const on = m.hint.startsWith(typed);
 			m.node.style.display = on ? "" : "none";
+			if (m.outline) m.outline.style.display = on ? "" : "none";
 			[...m.node.children].forEach((span, i) => span.classList.toggle("matched", on && i < typed.length));
 		}
 	}
 
 	// Space, as in Vimium: labels that overlap change which is on top.
 	function rotateHints() {
-		if (hintLayer) hintLayer.append(...[...hintLayer.children].reverse());
+		if (hintLayer) hintLayer.append(...[...hintLayer.querySelectorAll(".vimode-hint")].reverse());
 	}
 
 	function exitHints() {
@@ -890,7 +907,7 @@
 		const h = msg && msg.vimodeHints;
 		if (!h) return;
 		if (h.op === "collect") return sendResponse({ count: collect(h.mode) });
-		if (h.op === "show") showHints(h.hints);
+		if (h.op === "show") showHints(h.hints, h.mode);
 		else if (h.op === "filter") filterHints(h.typed);
 		else if (h.op === "rotate") rotateHints();
 		else if (h.op === "activate") activateHint(h.index, h.mode);
@@ -1162,7 +1179,7 @@
 			: hintMode ? "hints" : insert ? "insert" : "normal";
 		// Hidden by opacity, not display, so a hidden prompt still takes focus and keys.
 		b.box.classList.toggle("hidden", !settings.statusBar.includes(mode) || (barToggledOff && !commandOpen));
-		setText(b.mode, hintMode ? "-- HINT --" : insert ? "-- INSERT --" : "");
+		setText(b.mode, hintMode ? (hintKind === "scroll" ? "-- SCROLL --" : "-- HINT --") : insert ? "-- INSERT --" : "");
 		setText(b.keys, keys || findStatus());
 		setText(b.count, promptKind === "find" ? findStatus() || (typed ? "[0/0]" : "") : "");
 		b.count.classList.toggle("none", promptKind === "find" && !!typed && !findMatches.length);

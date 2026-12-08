@@ -164,6 +164,7 @@ An imported `style.css` styles the hints. Its rules come after Vimode's defaults
 | `.vimode-hint` | One link hint label. |
 | `.vimode-hint span` | One character of a label. |
 | `.vimode-hint .matched` | A character already typed. |
+| `.vimode-scrollable` | The outline around a pane `focusScrollable` can pick. |
 
 ```css
 .vimode-hint { background: #fff785; box-shadow: none; }

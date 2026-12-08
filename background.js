@@ -165,6 +165,7 @@ async function startHints(tab, mode) {
 	hintSessions.set(tab.id, { mode, typed: "", shift: false, hints });
 	await Promise.all(frameIds.map((frameId) => toFrame(tab.id, frameId, {
 		op: "show",
+		mode,
 		hints: hints.filter((h) => h.frameId === frameId).map((h) => h.hint),
 	})));
 }
