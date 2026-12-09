@@ -288,7 +288,7 @@
 	// ---- scrolling -------------------------------------------------------------
 	//
 	// What a scroll command moves, as Vimium picks it: the panel last clicked
-	// in, if it scrolls that way; else the page, if it does; else the panel
+	// in (nothing, if it only scrolls the other way); else the page, if it does; else the panel
 	// under the middle of the screen; else the largest one on screen. Apps
 	// that keep the page still and scroll a panel (Google Docs, Gmail, chat
 	// apps) are why the last three exist. null when nothing in this frame
@@ -315,10 +315,11 @@
 		return !hidden(document.documentElement) && !(document.body && hidden(document.body) && root === document.body);
 	}
 
+	// axis undefined: either way.
 	function scrollingAncestor(node, axis) {
 		for (let el = node; el; el = el.parentElement || (el.getRootNode && el.getRootNode().host)) {
 			if (el === document.body || el === document.documentElement) return null;
-			if (el instanceof Element && scrolls(el, axis)) return el;
+			if (el instanceof Element && (axis ? scrolls(el, axis) : scrolls(el, "y") || scrolls(el, "x"))) return el;
 		}
 		return null;
 	}
@@ -355,11 +356,13 @@
 		}
 	}
 
-	// window for the page, an element for a panel, or null.
+	// window for the page, an element for a panel, STAY for a chosen panel
+	// that does not scroll that way, or null.
+	const STAY = {};
 	function scrollTarget(axis) {
 		if (!isTop && !frameShown()) return null;
-		const clicked = lastClicked && lastClicked.isConnected && scrollingAncestor(lastClicked, axis);
-		if (clicked) return clicked;
+		const clicked = lastClicked && lastClicked.isConnected && scrollingAncestor(lastClicked);
+		if (clicked) return scrolls(clicked, axis) ? clicked : STAY;
 		if (pageScrolls(axis)) return window;
 		const middle = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
 		return (middle && scrollingAncestor(middle, axis)) || largestScroller(axis);
@@ -368,6 +371,7 @@
 	// amount(viewport): how far, given the target's visible size.
 	function scrollBy(axis, amount, held) {
 		const target = scrollTarget(axis);
+		if (target === STAY) return true;
 		if (!target) return false;
 		const size = target === window
 			? (axis === "y" ? window.innerHeight : window.innerWidth)
@@ -380,6 +384,7 @@
 
 	function scrollToEdge(axis, end) {
 		const target = scrollTarget(axis);
+		if (target === STAY) return true;
 		if (!target) return false;
 		moveTo(target, axis, () => (end ? Infinity : 0));
 		return true;
