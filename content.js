@@ -1704,6 +1704,8 @@
 		promptKind = kind;
 		selected = -1;
 		typed = value;
+		urlQuery = null;
+		urlCache.clear();
 		b.input.value = value;
 		b.promptPrefix.textContent = kind === "find" ? "/" : ":";
 		render();
@@ -1793,6 +1795,7 @@
 
 	let urlQuery = null;
 	let urlResults = [];
+	const urlCache = new Map();
 	let deleting = false;
 
 	// The browser address bar's inline completion: the rest of the address
@@ -1816,17 +1819,29 @@
 		const query = args.text.trim();
 		if (query !== urlQuery) {
 			urlQuery = query;
-			// Until the new results arrive, the old ones that still match stay
-			// up, so the list narrows smoothly instead of emptying and
-			// refilling on every key.
+			// Until the new results arrive, the earlier ones that still match
+			// stay up, taken from the longest query this one extends, so
+			// deleting letters brings back rows that typing had filtered out.
+			let base = urlResults;
+			let baseLength = -1;
+			for (const [q, items] of urlCache) {
+				if (q.length > baseLength && query.startsWith(q)) [base, baseLength] = [items, q.length];
+			}
 			const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-			urlResults = urlResults.filter((item) => words.every((w) => (item.url + " " + (item.title || "")).toLowerCase().includes(w)));
-			chrome.runtime.sendMessage({ complete: query }).then((results) => {
-				if (urlQuery !== query || !commandOpen || !results || !Array.isArray(results.items)) return;
-				urlResults = results.items;
-				renderCompletion();
-				inlineComplete(results.inline);
-			}).catch(() => {});
+			urlResults = base.filter((item) => words.every((w) => (item.url + " " + (item.title || "")).toLowerCase().includes(w)));
+			try {
+				chrome.runtime.sendMessage({ complete: query }).then((results) => {
+					if (!results || !Array.isArray(results.items)) return;
+					urlCache.set(query, results.items);
+					if (urlQuery !== query || !commandOpen) return;
+					urlResults = results.items;
+					renderCompletion();
+					inlineComplete(results.inline);
+				}).catch(() => {});
+			} catch {
+				// The extension was reloaded or updated under this page.
+				flash("vimode was updated: reload the page");
+			}
 		}
 		matches = urlResults;
 		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
