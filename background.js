@@ -3,14 +3,16 @@
 // the content script (importConfig) and read from extension storage.
 importScripts("commands.js");
 
-// reloadExtension leaves the tab it was run from with a content script cut
-// off from the new extension, so the tab is reloaded once the new worker
-// starts.
-chrome.storage.local.get("reloadTab").then(({ reloadTab }) => {
-	if (typeof reloadTab === "number") {
-		chrome.storage.local.remove("reloadTab");
-		chrome.tabs.reload(reloadTab).catch(() => {});
-	}
+// After reloadExtension, every page's content script is cut off. webNavigation
+// gives the URLs the missing tabs permission hides; "reloadTab" is 0.2.13's key.
+chrome.storage.local.get(["reloadTabs", "reloadTab"]).then(async ({ reloadTabs, reloadTab }) => {
+	if (!reloadTabs && reloadTab === undefined) return;
+	await chrome.storage.local.remove(["reloadTabs", "reloadTab"]);
+	const tabs = await chrome.tabs.query({ discarded: false });
+	await Promise.all(tabs.map(async (t) => {
+		const frame = await chrome.webNavigation.getFrame({ tabId: t.id, frameId: 0 }).catch(() => null);
+		if (frame && /^(https?|file|ftp):/i.test(frame.url)) await chrome.tabs.reload(t.id).catch(() => {});
+	}));
 });
 
 // The bundled keymap (defaults/vimoderc), stored on a fresh install so the
@@ -43,7 +45,7 @@ const activate = (id) => chrome.tabs.update(id, { active: true });
 
 const tabCommands = {
 	async reloadExtension(tab) {
-		await chrome.storage.local.set({ reloadTab: tab.id });
+		await chrome.storage.local.set({ reloadTabs: true });
 		chrome.runtime.reload();
 	},
 	async nextTab(tab, count) {
@@ -54,6 +56,11 @@ const tabCommands = {
 		const tabs = await windowTabs(tab);
 		const i = ((tab.index - count) % tabs.length + tabs.length) % tabs.length;
 		await activate(tabs[i].id);
+	},
+	// A discarded tab already loads fresh when visited.
+	async reloadAll(tab) {
+		const tabs = await windowTabs(tab);
+		await Promise.all(tabs.filter((t) => !t.discarded).map((t) => chrome.tabs.reload(t.id).catch(() => {})));
 	},
 	async firstTab(tab) {
 		await activate((await windowTabs(tab))[0].id);

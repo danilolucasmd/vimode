@@ -38,7 +38,7 @@ A fresh install loads the default keymap, [`defaults/vimoderc`](defaults/vimoder
 
 2. Open `brave://extensions` (or `chrome://extensions`), turn on Developer mode, click "Load unpacked" and choose the repo directory.
 
-The browser loads the extension straight from the repo directory, so after changing the code, run `:reloadExtension` (or press the reload button on Vimode's card). It reloads the tab it was run from; reload any other open tabs yourself.
+The browser loads the extension straight from the repo directory, so after changing the code, run `:reloadExtension` (or press the reload button on Vimode's card). It reloads every open page with it, since the old Vimode stops working in each of them.
 
 ## Configuration
 
@@ -145,6 +145,7 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `duplicateTab` | Duplicate this tab. |
 | `removeTab` | Close this tab. |
 | `restoreTab` | Reopen the last closed tab. |
+| `reloadAll` | Reload every tab in this window. |
 | `togglePinTab` | Pin or unpin this tab. |
 | `closeOtherTabs`, `closeTabsOnLeft`, `closeTabsOnRight` | Close tabs in bulk. Pinned tabs are kept. |
 | `moveTabLeft`, `moveTabRight` | Move this tab. |
@@ -167,7 +168,7 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `importConfig` | Pick the config files to import (`vimoderc`, `style.css`, or both). |
 | `exportConfig` | Download the current config as `vimoderc` (and `style.css`, if one was imported), to edit and import again. |
 | `importDefaults` | Load the default keymap, `defaults/vimoderc`, replacing the imported one. An imported `style.css` is kept. |
-| `reloadExtension` | Reload Vimode from its directory, and the current tab with it. |
+| `reloadExtension` | Reload Vimode from its directory, and every open page with it. |
 
 ### Styles
 
