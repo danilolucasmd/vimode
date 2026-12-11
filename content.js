@@ -561,8 +561,25 @@
 			if (!el) return;
 			gotInputs = inputs;
 			el.focus();
+			caretToEnd(el);
 		},
 	};
+
+	function caretToEnd(el) {
+		if (el.isContentEditable) {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			range.collapse(false);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+			return;
+		}
+		// Inputs like email and number have no selection and throw.
+		try {
+			el.setSelectionRange(el.value.length, el.value.length);
+		} catch {}
+	}
 
 	// Vimium's focusInput: after gi, Tab and Shift+Tab step through the same
 	// fields, wrapping at the ends, until focus goes anywhere else.
