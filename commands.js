@@ -32,7 +32,6 @@ const VIMODE_COMMANDS = {
 	goToRoot: { where: "page", desc: "Go to the site's root", group: "Navigation" },
 	reload: { where: "page", desc: "Reload the page", group: "Navigation" },
 	hardReload: { where: "tab", desc: "Reload the page, skipping the cache", group: "Navigation" },
-	savePage: { where: "page", desc: "Save the page as an .mhtml file", group: "Navigation" },
 	copyCurrentUrl: { where: "page", desc: "Copy the page's URL", group: "Navigation" },
 	enterInsertMode: { where: "page", desc: "Enter insert mode: keys go to the page until Escape", group: "Modes" },
 	enterCommandMode: { where: "page", desc: "Open the command line", group: "Modes" },
@@ -52,7 +51,6 @@ const VIMODE_COMMANDS = {
 	firstTab: { where: "tab", desc: "Go to the first tab", group: "Tabs" },
 	lastTab: { where: "tab", desc: "Go to the last tab", group: "Tabs" },
 	visitPreviousTab: { where: "tab", desc: "Go back to the last tab you were on", group: "Tabs" },
-	switchToTab: { where: "page", desc: "Switch to an open tab, picked by its title or URL", group: "Tabs" },
 	createTab: { where: "tab", desc: "Open a new tab", group: "Tabs" },
 	duplicateTab: { where: "tab", desc: "Duplicate this tab", group: "Tabs" },
 	removeTab: { where: "tab", desc: "Close this tab", group: "Tabs" },
@@ -83,7 +81,6 @@ const VIMODE_ALIASES = {
 	// removeTab never shows a page's "Leave site?" prompt, so q does not either.
 	"q!": { run: "removeTab" },
 	qa: { run: "closeWindow" },
-	w: { run: "savePage" },
 	e: { run: "reload", withText: "open" },
 	"e!": { run: "hardReload" },
 	tabe: { run: "createTab", withText: "open -t" },
@@ -94,7 +91,6 @@ const VIMODE_ALIASES = {
 	tablast: { run: "lastTab" },
 	tabo: { run: "closeOtherTabs" },
 	only: { run: "closeOtherTabs" },
-	b: { run: "switchToTab", withText: "switchToTab" },
 };
 
 // A command line with its alias replaced by what it stands for: "e x" ->

@@ -17,9 +17,7 @@
     "webNavigation",
     "history",
     "bookmarks",
-    "search",
-    "tabs",
-    "pageCapture"
+    "search"
   ],
   "background": {
     "service_worker": "background.js"
