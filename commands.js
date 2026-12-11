@@ -60,6 +60,8 @@ const VIMODE_COMMANDS = {
 	closeTabsOnRight: { where: "tab", desc: "Close the tabs to the right, except pinned ones", group: "Tabs" },
 	moveTabLeft: { where: "tab", desc: "Move this tab one place left", group: "Tabs" },
 	moveTabRight: { where: "tab", desc: "Move this tab one place right", group: "Tabs" },
+	moveTabToFirst: { where: "tab", desc: "Move this tab to the start of the window", group: "Tabs" },
+	moveTabToLast: { where: "tab", desc: "Move this tab to the end of the window", group: "Tabs" },
 	"LinkHints.activateMode": { where: "hints", desc: "Hint links and click the one picked", group: "Link hints" },
 	"LinkHints.activateModeToOpenInNewTab": { where: "hints", desc: "Hint links and open the one picked in a background tab", group: "Link hints" },
 	"LinkHints.activateModeToOpenInNewForegroundTab": { where: "hints", desc: "Hint links and open the one picked in a new tab", group: "Link hints" },

@@ -149,6 +149,7 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `togglePinTab` | Pin or unpin this tab. |
 | `closeOtherTabs`, `closeTabsOnLeft`, `closeTabsOnRight` | Close tabs in bulk. Pinned tabs are kept. |
 | `moveTabLeft`, `moveTabRight` | Move this tab. |
+| `moveTabToFirst`, `moveTabToLast` | Move this tab to the start or end of the window. |
 
 **Link hints** (Vimium's names and default keys)
 

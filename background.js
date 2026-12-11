@@ -110,6 +110,12 @@ const tabCommands = {
 	async moveTabRight(tab, count) {
 		await chrome.tabs.move(tab.id, { index: tab.index + count });
 	},
+	async moveTabToFirst(tab) {
+		await chrome.tabs.move(tab.id, { index: 0 });
+	},
+	async moveTabToLast(tab) {
+		await chrome.tabs.move(tab.id, { index: -1 });
+	},
 };
 
 // ---- link hints -------------------------------------------------------------
