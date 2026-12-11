@@ -62,6 +62,9 @@ const tabCommands = {
 		const tabs = await windowTabs(tab);
 		await Promise.all(tabs.filter((t) => !t.discarded).map((t) => chrome.tabs.reload(t.id).catch(() => {})));
 	},
+	async hardReload(tab) {
+		await chrome.tabs.reload(tab.id, { bypassCache: true });
+	},
 	async firstTab(tab) {
 		await activate((await windowTabs(tab))[0].id);
 	},
@@ -84,6 +87,9 @@ const tabCommands = {
 	async removeTab(tab, count) {
 		const tabs = await windowTabs(tab);
 		await chrome.tabs.remove(tabs.slice(tab.index, tab.index + count).map((t) => t.id));
+	},
+	async closeWindow(tab) {
+		await chrome.windows.remove(tab.windowId);
 	},
 	async restoreTab(tab, count) {
 		for (let i = 0; i < count; i++) await chrome.sessions.restore();
@@ -389,6 +395,41 @@ async function open(tab, text, newTab, title) {
 	}
 }
 
+// ---- switchToTab -------------------------------------------------------------
+
+// Every open tab, this window's first and the asking tab last, for :b.
+async function openTabs(tab) {
+	const tabs = await chrome.tabs.query({});
+	const rank = (t) => (t.id === tab.id ? 2 : t.windowId === tab.windowId ? 0 : 1);
+	return tabs
+		.sort((a, b) => rank(a) - rank(b) || a.windowId - b.windowId || a.index - b.index)
+		.map((t) => ({ id: t.id, url: t.url || "", title: t.title || "", category: "Tabs" }));
+}
+
+// The tab picked by id, or else the first whose URL and title hold every word.
+async function switchToTab(tab, id, text) {
+	if (typeof id !== "number") {
+		const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+		const match = (await openTabs(tab)).find((t) => words.every((w) => (t.url + " " + t.title).toLowerCase().includes(w)));
+		if (!match) return false;
+		id = match.id;
+	}
+	const target = await chrome.tabs.update(id, { active: true });
+	await chrome.windows.update(target.windowId, { focused: true });
+	return true;
+}
+
+// The page as MHTML, base64 encoded since a message cannot carry a Blob, with
+// a file name from its title.
+async function savePage(tab) {
+	const blob = await chrome.pageCapture.saveAsMHTML({ tabId: tab.id });
+	const bytes = new Uint8Array(await blob.arrayBuffer());
+	let binary = "";
+	for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	const title = (tab.title || new URL(tab.url).hostname || "page").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").trim().slice(0, 120);
+	return { name: `${title || "page"}.mhtml`, data: btoa(binary) };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 	if (!msg || !sender.tab) return;
 	if (msg.tabCommand in tabCommands) {
@@ -405,6 +446,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 	} else if (msg.importDefaults) {
 		// Answered once stored, so the page can say whether it worked.
 		importDefaults().then(() => sendResponse(true), () => sendResponse(false));
+		return true;
+	} else if (msg.listTabs) {
+		openTabs(sender.tab).then(sendResponse, () => sendResponse([]));
+		return true;
+	} else if (typeof msg.switchToTab === "string") {
+		switchToTab(sender.tab, msg.tabId, msg.switchToTab).then(sendResponse, () => sendResponse(false));
+		return true;
+	} else if (msg.savePage) {
+		savePage(sender.tab).then(sendResponse, () => sendResponse(null));
 		return true;
 	} else if (typeof msg.openUrl === "string") {
 		openBeside(sender.tab, msg.openUrl, !!msg.active).catch(() => {});

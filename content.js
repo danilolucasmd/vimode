@@ -534,6 +534,8 @@
 		importConfig: () => importConfig(),
 		open: () => openPrompt("command", "open "),
 		openInNewTab: () => openPrompt("command", "open -t "),
+		switchToTab: () => openPrompt("command", "switchToTab "),
+		savePage: () => savePage(),
 		// The address bar's Ctrl+L: the URL is there to edit, and selected,
 		// so typing straight away replaces it.
 		editUrl: () => {
@@ -601,7 +603,7 @@
 	// Drawn by the top frame (the command line, the help screen) or kept there
 	// (the search, which covers the top document only), so a subframe hands
 	// them up.
-	const TOP_ONLY = new Set(["enterCommandMode", "showHelp", "toggleStatusBar", "importConfig", "exportConfig", "open", "openInNewTab", "editUrl", "enterFindMode", "performFind", "performBackwardsFind"]);
+	const TOP_ONLY = new Set(["enterCommandMode", "showHelp", "toggleStatusBar", "importConfig", "exportConfig", "open", "openInNewTab", "editUrl", "switchToTab", "savePage", "enterFindMode", "performFind", "performBackwardsFind"]);
 
 	// ---- link hints ---------------------------------------------------------------
 	//
@@ -1376,6 +1378,22 @@
 		flash(`Exported ${files.map(([name]) => name).join(", ")}`);
 	}
 
+	async function savePage() {
+		flash("Saving the page");
+		const page = await chrome.runtime.sendMessage({ savePage: true }).catch(() => null);
+		if (!page) {
+			flash("Could not save the page");
+			return;
+		}
+		const bytes = Uint8Array.from(atob(page.data), (c) => c.charCodeAt(0));
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(new Blob([bytes], { type: "multipart/related" }));
+		a.download = page.name;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+		flash(`Saved ${page.name}`);
+	}
+
 	function closeHelp() {
 		helpOpen = false;
 		bar().help.classList.remove("open");
@@ -1706,6 +1724,7 @@
 		typed = value;
 		urlQuery = null;
 		urlCache.clear();
+		tabList = null;
 		b.input.value = value;
 		b.promptPrefix.textContent = kind === "find" ? "/" : ":";
 		render();
@@ -1807,7 +1826,7 @@
 		const input = bar().input;
 		if (!completion || deleting || selected !== -1 || input.value !== typed) return;
 		if (input.selectionStart !== typed.length) return;
-		const text = openArgs(typed).text;
+		const text = openArgs(vimodeExpandAlias(typed).line).text;
 		const stripped = text.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "");
 		if (!stripped || !completion.toLowerCase().startsWith(stripped.toLowerCase())) return;
 		input.value = typed + completion.slice(stripped.length);
@@ -1844,8 +1863,43 @@
 			}
 		}
 		matches = urlResults;
+		renderItems(query);
+	}
+
+	// ---- :switchToTab -------------------------------------------------------
+	//
+	// Vim's :b. `switchToTab <text>` lists the open tabs with every word in
+	// their URL or title, from the background worker, which owns the tabs
+	// API. Enter switches to the row picked, or else the first match.
+
+	// "switchToTab foo" -> "foo"; null when the line is not one.
+	function tabArgs(value) {
+		const m = /^switchToTab\s(.*)$/s.exec(value);
+		return m ? m[1].trimStart() : null;
+	}
+
+	// Asked for once per prompt; null until then.
+	let tabList = null;
+
+	function renderTabCompletion(text) {
+		if (!tabList) {
+			tabList = [];
+			chrome.runtime.sendMessage({ listTabs: true }).then((tabs) => {
+				if (!Array.isArray(tabs) || !commandOpen) return;
+				tabList = tabs;
+				renderCompletion();
+			}).catch(() => {});
+		}
+		const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+		matches = tabList.filter((item) => words.every((w) => (item.url + " " + item.title).toLowerCase().includes(w)));
+		renderItems(text);
+	}
+
+	// Lists matches (URLs and titles, under their category) with the words of
+	// query marked.
+	function renderItems(query) {
 		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-		const list = b.completion;
+		const list = bar().completion;
 		list.replaceChildren();
 		list.classList.add("urls");
 		let category = null;
@@ -1884,18 +1938,26 @@
 
 	function renderCompletion() {
 		const b = bar();
-		const args = openArgs(typed);
+		const { head, line } = vimodeExpandAlias(typed);
+		const args = openArgs(line);
 		if (promptKind === "command" && args) {
 			renderUrlCompletion(args);
 			return;
 		}
 		urlQuery = null;
+		const tabText = tabArgs(line);
+		if (promptKind === "command" && tabText !== null) {
+			renderTabCompletion(tabText);
+			return;
+		}
 		b.completion.classList.remove("urls");
 		const words = typed.trim().toLowerCase().split(/\s+/).filter(Boolean);
 		matches = Object.entries(VIMODE_COMMANDS)
 			.filter(([name]) => name !== "enterCommandMode")
 			.filter(([name, { desc }]) => words.every((w) => (name + " " + desc).toLowerCase().includes(w)))
 			.map(([name]) => name);
+		// An alias typed in full puts the command it runs first.
+		if (head) matches = [line, ...matches.filter((name) => name !== line)];
 		const binds = bindings();
 		const list = b.completion;
 		list.replaceChildren();
@@ -1943,15 +2005,35 @@
 	// Picks row i and fills the prompt with it, as Tab does.
 	function select(i) {
 		selected = i;
-		const args = openArgs(typed);
+		const { head, line } = vimodeExpandAlias(typed);
+		const args = openArgs(line);
 		bar().input.value = args
-			? `open ${args.newTab ? "-t " : ""}${matches[i].url}`
+			? `${head || (args.newTab ? "open -t" : "open")} ${matches[i].url}`
+			: tabArgs(line) !== null
+			? `${head || "switchToTab"} ${matches[i].title || matches[i].url}`
 			: matches[i];
 		renderCompletion();
 	}
 
 	function accept() {
-		const args = openArgs(bar().input.value);
+		const { head, line } = vimodeExpandAlias(bar().input.value);
+		const args = openArgs(line);
+		const tabText = tabArgs(line);
+		// An alias with nothing after it, such as `tabe `, runs on its own.
+		if (head && (args ? !args.text.trim() : tabText !== null && !tabText.trim())) {
+			closeCommandLine();
+			run(VIMODE_ALIASES[head].run, 1);
+			return;
+		}
+		if (tabText !== null) {
+			const picked = selected !== -1 && matches[selected] ? matches[selected].id : undefined;
+			closeCommandLine();
+			if (!tabText.trim()) return;
+			chrome.runtime.sendMessage({ switchToTab: tabText, tabId: picked })
+				.catch(() => false)
+				.then((ok) => { if (!ok) flash(`No tab matches ${tabText.trim()}`); });
+			return;
+		}
 		if (args) {
 			const target = args.text.trim();
 			// The picked row's title, kept with its count for the list.
@@ -1960,7 +2042,7 @@
 			if (target) chrome.runtime.sendMessage({ open: target, newTab: args.newTab, title: picked || "" }).catch(() => {});
 			return;
 		}
-		const typed = bar().input.value.trim();
+		const typed = line.trim();
 		const name = typed in VIMODE_COMMANDS ? typed
 			: selected !== -1 ? matches[selected]
 			: matches.length === 1 ? matches[0]

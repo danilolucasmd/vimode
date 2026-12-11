@@ -125,6 +125,8 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `goUp` | Drop the last segment of the URL path. |
 | `goToRoot` | Go to the site's root. |
 | `reload` | Reload the page. |
+| `hardReload` | Reload the page, skipping the cache. |
+| `savePage` | Save the page, with its images and styles, as an `.mhtml` file in the downloads folder. |
 | `copyCurrentUrl` | Copy the page's URL. |
 
 **Find**
@@ -141,9 +143,11 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `nextTab`, `previousTab` | Switch tabs, wrapping around at the ends. |
 | `firstTab`, `lastTab` | Jump to the first or last tab. |
 | `visitPreviousTab` | Return to the tab you were on before this one. |
+| `switchToTab` | Fill the command line with `switchToTab `, listing the open tabs in every window and narrowing to those with every typed word in the URL or title. Tab picks one; Enter switches to it, or to the first match. |
 | `createTab` | Open a new tab at the end of the window. |
 | `duplicateTab` | Duplicate this tab. |
-| `removeTab` | Close this tab. |
+| `removeTab` | Close this tab, without the page's "Leave site?" prompt. |
+| `closeWindow` | Close this window and every tab in it. |
 | `restoreTab` | Reopen the last closed tab. |
 | `reloadAll` | Reload every tab in this window. |
 | `togglePinTab` | Pin or unpin this tab. |
@@ -170,6 +174,23 @@ Most commands take a count, typed before the key. For `focusInput` the count pic
 | `exportConfig` | Download the current config as `vimoderc` (and `style.css`, if one was imported), to edit and import again. |
 | `importDefaults` | Load the default keymap, `defaults/vimoderc`, replacing the imported one. An imported `style.css` is kept. |
 | `reloadExtension` | Reload Vimode from its directory, and every open page with it. |
+
+### Vim aliases
+
+The command line also takes Vim's names for some commands. They work only there: a keymap maps the real names.
+
+| Alias | Runs |
+|---|---|
+| `q`, `q!` | `removeTab` |
+| `qa` | `closeWindow` |
+| `w` | `savePage` |
+| `e` | `reload`; `e <url or search>` is `open` |
+| `e!` | `hardReload` |
+| `tabe`, `tabnew` | `createTab`; with text after it, `open -t` |
+| `tabn`, `tabp` | `nextTab`, `previousTab` |
+| `tabfirst`, `tablast` | `firstTab`, `lastTab` |
+| `tabo`, `only` | `closeOtherTabs` |
+| `b <text>` | `switchToTab` |
 
 ### Styles
 
