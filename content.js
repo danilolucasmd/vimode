@@ -101,10 +101,46 @@
 	// the first keys meant for the keymap. Until the user has pressed a key or
 	// clicked, such a focus is undone.
 	let userActed = false;
-	window.addEventListener("mousedown", () => markActed(), true);
-	window.addEventListener("focusin", (e) => {
-		if (!userActed && settings.grabBackFocus && editable(e.target)) e.target.blur();
+	window.addEventListener("mousedown", () => {
+		markActed();
+		holdNormal = false;
 	}, true);
+	window.addEventListener("focusin", (e) => {
+		if (!editable(e.target)) return;
+		if (holdNormal && blocked++ < 10) {
+			setTimeout(() => { blocked = 0; }, 0);
+			e.target.blur();
+		} else if (!userActed && settings.grabBackFocus) {
+			e.target.blur();
+		}
+	}, true);
+	// A page that refocuses from its blur handler would otherwise bounce focus forever.
+	let blocked = 0;
+
+	// WhatsApp's composer takes focus back from its own blur handler, and its editor refocuses
+	// while the selection is still inside it, so the page sees neither the blur nor the selection.
+	let leaving = false;
+	for (const type of ["blur", "focusout"]) {
+		window.addEventListener(type, (e) => {
+			if (leaving) e.stopImmediatePropagation();
+		}, true);
+	}
+
+	function leaveField(field) {
+		holdNormal = true;
+		leaving = true;
+		try {
+			field.blur();
+		} finally {
+			leaving = false;
+		}
+		const selection = window.getSelection();
+		if (selection && selection.anchorNode && field.contains(selection.anchorNode)) selection.removeAllRanges();
+	}
+
+	// Set by Escape leaving a field: WhatsApp refocuses its composer and search the moment they blur.
+	// A click, or a key passed on to the page, lets the page focus fields again.
+	let holdNormal = false;
 
 	function grabBack() {
 		const el = deepActive();
@@ -235,7 +271,7 @@
 			const field = editable(deepActive()) ? deepActive() : null;
 			if (insertMode || field || tabInsert) {
 				insertMode = false;
-				if (field) field.blur();
+				if (field) leaveField(field);
 				swallow(e);
 				toTab({ leaveInsert: true });
 			} else if (pending.length || count) {
@@ -281,7 +317,10 @@
 		}
 		changed();
 	}
-	window.addEventListener("keydown", onKeydown, true);
+	window.addEventListener("keydown", (e) => {
+		onKeydown(e);
+		if (holdNormal && e.isTrusted && !e.defaultPrevented && token(e)) holdNormal = false;
+	}, true);
 
 	// ---- commands ---------------------------------------------------------------
 
@@ -526,7 +565,10 @@
 				() => flash("Could not copy the URL"),
 			);
 		},
-		enterInsertMode: () => { insertMode = true; },
+		enterInsertMode: () => {
+			insertMode = true;
+			holdNormal = false;
+		},
 		enterCommandMode: () => openCommandLine(),
 		showHelp: () => toggleHelp(),
 		toggleStatusBar: () => { barToggledOff = !barToggledOff; },
@@ -558,6 +600,7 @@
 			const el = inputs[Math.min(n, inputs.length) - 1];
 			if (!el) return;
 			gotInputs = inputs;
+			holdNormal = false;
 			el.focus();
 			caretToEnd(el);
 		},
@@ -885,13 +928,36 @@
 		if (hintMode) chrome.runtime.sendMessage({ hintsKey: "Escape" }).catch(() => {});
 	}, true);
 
+	// The element under the middle of el, if it is inside el: a hinted row's handler is often on a
+	// child (WhatsApp's chat list), which events sent to the row itself never pass through.
+	function clickPoint(el) {
+		const r = visibleRect(el);
+		if (!r) return { target: el };
+		const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+		let hit = document.elementFromPoint(x, y);
+		while (hit && hit.shadowRoot) {
+			const inner = hit.shadowRoot.elementFromPoint(x, y);
+			if (!inner || inner === hit) break;
+			hit = inner;
+		}
+		for (let n = hit; n; n = n.parentNode || n.host) {
+			if (n === el) return { target: hit, x, y };
+		}
+		return { target: el, x, y };
+	}
+
 	// Vimium's DomUtils.simulateClick: the whole pointer sequence, so handlers
 	// listening for mousedown or pointerup fire as well as onclick ones.
 	function simulateClick(el, mods = {}) {
+		const { target, x = 0, y = 0 } = clickPoint(el);
 		for (const type of ["pointerover", "mouseover", "pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
 			const Event = type.startsWith("pointer") ? PointerEvent : MouseEvent;
-			el.dispatchEvent(new Event(type, {
-				bubbles: true, cancelable: true, composed: true, view: window, button: 0, ...mods,
+			const down = type.endsWith("down");
+			target.dispatchEvent(new Event(type, {
+				bubbles: true, cancelable: true, composed: true, view: window,
+				clientX: x, clientY: y, screenX: x + screenX, screenY: y + screenY,
+				button: 0, buttons: down ? 1 : 0, detail: type.startsWith("pointer") ? 0 : 1,
+				pointerId: 1, pointerType: "mouse", isPrimary: true, ...mods,
 			}));
 		}
 	}
@@ -938,6 +1004,7 @@
 		} else if (mode === "download") {
 			simulateClick(el, { altKey: true });
 		} else if (editable(el) || el.tagName === "SELECT") {
+			holdNormal = false;
 			el.focus();
 		} else {
 			simulateClick(el);
